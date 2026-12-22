@@ -1,4 +1,4 @@
-vLLM is installed separately (see Phase 4) because it pins its own torch.
+# vLLM is installed separately (see Phase 4) because it pins its own torch.
 
 transformers>=4.46,<4.52
 datasets>=3.0,<4
