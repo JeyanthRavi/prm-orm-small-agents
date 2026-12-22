@@ -1,0 +1,10 @@
+vLLM is installed separately (see Phase 4) because it pins its own torch.
+
+transformers>=4.46,<4.52
+datasets>=3.0,<4
+peft>=0.13,<0.16
+accelerate>=0.34
+numpy
+pandas
+matplotlib
+scikit-learn
