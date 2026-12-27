@@ -3,6 +3,9 @@
 Both are trained as pointwise regressors with BCE and soft targets:
   outcome : text = prompt + full solution            -> y = is_correct
   process : text = prompt + first k steps (all k)    -> y = mc[k-1] (or judge[k-1])
+  process + --label_key outcome : same prefix inputs, but EVERY prefix gets the final outcome label
+            (control: isolates "training on prefixes" from "having step-level labels")
+--max_seqs N subsamples the training sequences (control: matched number of sequences).
 fp32 base weights + fp16 autocast + GradScaler (T4-safe, no bf16).
 """
 import argparse
@@ -33,9 +36,9 @@ def build_examples(data_dir, mode, label_key, tok, max_trajs):
                 ex.append({"pid": r["problem_id"], "y": float(r["is_correct"]),
                            "text": prompt + prefix_text(steps, len(steps))})
             else:
-                labels = r[label_key]
                 for k in range(1, len(steps) + 1):
-                    ex.append({"pid": r["problem_id"], "y": float(labels[k - 1]),
+                    y = float(r["is_correct"]) if label_key == "outcome" else float(r[label_key][k - 1])
+                    ex.append({"pid": r["problem_id"], "y": y,
                                "text": prompt + prefix_text(steps, k)})
     return ex
 
@@ -73,7 +76,7 @@ def evaluate(model, dl):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--mode", required=True, choices=["outcome", "process"])
-    ap.add_argument("--label_key", default="mc", choices=["mc", "judge"])
+    ap.add_argument("--label_key", default="mc", choices=["mc", "judge", "outcome"])
     ap.add_argument("--data_dir", required=True)
     ap.add_argument("--out_dir", required=True)
     ap.add_argument("--model", default="Qwen/Qwen2.5-0.5B-Instruct")
@@ -83,6 +86,8 @@ def main():
     ap.add_argument("--accum", type=int, default=8)
     ap.add_argument("--max_len", type=int, default=1024)
     ap.add_argument("--max_trajs", type=int, default=0, help="0 = all; use to equalize budgets")
+    ap.add_argument("--max_seqs", type=int, default=0,
+                    help="0 = all; else randomly subsample this many training sequences")
     ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args()
     random.seed(a.seed)
@@ -97,6 +102,9 @@ def main():
     ex = build_examples(a.data_dir, a.mode, a.label_key, tok, a.max_trajs)
     val = [e for e in ex if e["pid"] % 20 == 0]       # hold out 5% of problems
     train = [e for e in ex if e["pid"] % 20 != 0]
+    if a.max_seqs and len(train) > a.max_seqs:
+        random.Random(a.seed).shuffle(train)
+        train = train[:a.max_seqs]
     print(f"examples: train={len(train)} val={len(val)}", flush=True)
 
     model = AutoModelForSequenceClassification.from_pretrained(

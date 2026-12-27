@@ -70,6 +70,9 @@ def main():
     for ti, r in enumerate(trajs):
         rec = {k: r[k] for k in ("problem_id", "sample_idx", "gold_answer",
                                  "pred_answer", "is_correct")}
+        for extra in ("pair_id", "kind", "err_step"):   # diagnostic metadata passthrough
+            if extra in r:
+                rec[extra] = r[extra]
         sc = per_traj[ti]
         if a.mode == "outcome":
             rec["score"] = sc[r["_n_steps"]]
