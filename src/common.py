@@ -7,15 +7,27 @@ import re
 from pathlib import Path
 
 SYSTEM_PROMPT = (
-    "Solve the math problem step by step. Put each reasoning step on its own line.\n"
-    "When you need arithmetic, write <calc>expression</calc> and the result will be "
-    "inserted as <result>value</result>.\n"
+    "Solve the math problem step by step. Put each reasoning step on its own line, "
+    "prefixed with Step 1:, Step 2:, etc.\n"
+    "For EVERY arithmetic operation, you MUST write <calc>expression</calc> on its own line, "
+    "and the result will be inserted as <result>value</result>.\n"
+    "Do NOT do arithmetic inline — always use <calc> for addition, subtraction, "
+    "multiplication, or division.\n"
     "End with a final line: #### <final numeric answer>\n\n"
     "Example\n"
     "Question: A pen costs $3 and a book costs $5. How much do 4 pens and 2 books cost?\n"
-    "Pens cost 4 * 3. <calc>4*3</calc><result>12</result>\n"
-    "Books cost 2 * 5. <calc>2*5</calc><result>10</result>\n"
-    "Total is 12 + 10. <calc>12+10</calc><result>22</result>\n"
+    "Step 1: Calculate cost of pens.\n"
+    "Pens cost 4 * 3.\n"
+    "<calc>4*3</calc>\n"
+    "<result>12</result>\n"
+    "Step 2: Calculate cost of books.\n"
+    "Books cost 2 * 5.\n"
+    "<calc>2*5</calc>\n"
+    "<result>10</result>\n"
+    "Step 3: Calculate total.\n"
+    "Total is 12 + 10.\n"
+    "<calc>12+10</calc>\n"
+    "<result>22</result>\n"
     "#### 22"
 )
 
