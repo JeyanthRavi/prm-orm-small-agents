@@ -21,8 +21,10 @@ def merge_adapter(base, adapter, out_dir):
     import torch
     from peft import PeftModel
     from transformers import AutoModelForCausalLM, AutoTokenizer
-    m = AutoModelForCausalLM.from_pretrained(base, torch_dtype=torch.float32)
-    m = PeftModel.from_pretrained(m, adapter).merge_and_unload().half()
+    dev = "cuda" if torch.cuda.is_available() else "cpu"
+    dtype = torch.float16 if dev == "cuda" else torch.float32
+    m = AutoModelForCausalLM.from_pretrained(base, torch_dtype=dtype)
+    m = PeftModel.from_pretrained(m, adapter).to(dev).merge_and_unload()
     m.save_pretrained(out_dir)
     AutoTokenizer.from_pretrained(base).save_pretrained(out_dir)
 
